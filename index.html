@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Web Alarm Bersuara</title>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #050a14;
+      --panel: #0a1628;
+      --accent: #00e5ff;
+      --accent2: #ff3d71;
+      --glow: rgba(0,229,255,0.25);
+      --text: #e0f7ff;
+      --muted: #4a6880;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Rajdhani', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Animated grid background */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(0,229,255,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,229,255,0.04) 1px, transparent 1px);
+      background-size: 50px 50px;
+      animation: gridMove 20s linear infinite;
+      pointer-events: none;
+    }
+
+    @keyframes gridMove {
+      0% { transform: translateY(0); }
+      100% { transform: translateY(50px); }
+    }
+
+    /* Radial glow center */
+    body::after {
+      content: '';
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 600px;
+      height: 600px;
+      background: radial-gradient(circle, rgba(0,229,255,0.08) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .container {
+      position: relative;
+      z-index: 10;
+      width: 380px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 24px;
+    }
+
+    /* Title */
+    .title {
+      font-family: 'Orbitron', monospace;
+      font-size: 1.1rem;
+      font-weight: 700;
+      letter-spacing: 0.3em;
+      color: var(--accent);
+      text-transform: uppercase;
+      text-shadow: 0 0 20px var(--accent);
+      opacity: 0;
+      animation: fadeDown 0.8s ease forwards 0.2s;
+    }
+
+    /* Clock panel */
+    .clock-panel {
+      background: var(--panel);
+      border: 1px solid rgba(0,229,255,0.2);
+      border-radius: 20px;
+      padding: 36px 48px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 0 40px rgba(0,229,255,0.08), inset 0 1px 0 rgba(255,255,255,0.05);
+      opacity: 0;
+      animation: fadeUp 0.8s ease forwards 0.4s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .clock-panel::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    }
+
+    #clock {
+      font-family: 'Orbitron', monospace;
+      font-size: 3.8rem;
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      color: var(--text);
+      text-shadow: 0 0 30px rgba(0,229,255,0.5);
+      line-height: 1;
+    }
+
+    #date {
+      font-size: 0.85rem;
+      color: var(--muted);
+      letter-spacing: 0.15em;
+      margin-top: 10px;
+      text-transform: uppercase;
+    }
+
+    /* Alarm panel */
+    .alarm-panel {
+      background: var(--panel);
+      border: 1px solid rgba(0,229,255,0.15);
+      border-radius: 20px;
+      padding: 28px 32px;
+      width: 100%;
+      box-shadow: 0 0 40px rgba(0,229,255,0.05), inset 0 1px 0 rgba(255,255,255,0.04);
+      opacity: 0;
+      animation: fadeUp 0.8s ease forwards 0.6s;
+    }
+
+    .alarm-label {
+      font-size: 0.75rem;
+      letter-spacing: 0.25em;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 14px;
+    }
+
+    .time-input-wrapper {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(0,229,255,0.05);
+      border: 1px solid rgba(0,229,255,0.2);
+      border-radius: 12px;
+      padding: 12px 18px;
+      margin-bottom: 20px;
+    }
+
+    .time-input-wrapper span {
+      font-size: 1.4rem;
+      color: var(--accent);
+    }
+
+    #alarmTime {
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text);
+      font-family: 'Orbitron', monospace;
+      font-size: 1.4rem;
+      font-weight: 700;
+      width: 100%;
+      cursor: pointer;
+      color-scheme: dark;
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 12px;
+    }
+
+    .btn {
+      flex: 1;
+      padding: 14px;
+      border: none;
+      border-radius: 12px;
+      font-family: 'Orbitron', monospace;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-transform: uppercase;
+    }
+
+    .btn-set {
+      background: var(--accent);
+      color: #050a14;
+      box-shadow: 0 0 20px rgba(0,229,255,0.35);
+    }
+
+    .btn-set:hover {
+      background: #33ecff;
+      box-shadow: 0 0 30px rgba(0,229,255,0.55);
+      transform: translateY(-2px);
+    }
+
+    .btn-stop {
+      background: transparent;
+      color: var(--accent2);
+      border: 1px solid var(--accent2);
+      box-shadow: 0 0 15px rgba(255,61,113,0.15);
+    }
+
+    .btn-stop:hover {
+      background: rgba(255,61,113,0.1);
+      box-shadow: 0 0 25px rgba(255,61,113,0.3);
+      transform: translateY(-2px);
+    }
+
+    /* Status */
+    .status-panel {
+      width: 100%;
+      opacity: 0;
+      animation: fadeUp 0.8s ease forwards 0.8s;
+    }
+
+    #status {
+      background: rgba(0,229,255,0.05);
+      border: 1px solid rgba(0,229,255,0.1);
+      border-radius: 12px;
+      padding: 14px 20px;
+      font-size: 0.85rem;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      text-align: center;
+      transition: all 0.4s ease;
+    }
+
+    #status.active {
+      border-color: rgba(0,229,255,0.4);
+      color: var(--accent);
+      background: rgba(0,229,255,0.08);
+      box-shadow: 0 0 20px rgba(0,229,255,0.1);
+    }
+
+    #status.ringing {
+      border-color: var(--accent2);
+      color: var(--accent2);
+      background: rgba(255,61,113,0.08);
+      box-shadow: 0 0 25px rgba(255,61,113,0.2);
+      animation: pulse 0.6s ease infinite alternate;
+    }
+
+    @keyframes pulse {
+      from { opacity: 0.7; }
+      to { opacity: 1; }
+    }
+
+    /* Alarm ringing overlay */
+    .ring-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 5;
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+
+    .ring-overlay.active {
+      opacity: 1;
+      animation: ringFlash 0.6s ease infinite alternate;
+    }
+
+    @keyframes ringFlash {
+      from { box-shadow: inset 0 0 80px rgba(255,61,113,0); }
+      to { box-shadow: inset 0 0 80px rgba(255,61,113,0.18); }
+    }
+
+    /* Footer */
+    .footer {
+      font-size: 0.72rem;
+      color: var(--muted);
+      letter-spacing: 0.12em;
+      opacity: 0;
+      animation: fadeUp 0.8s ease forwards 1s;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes fadeDown {
+      from { opacity: 0; transform: translateY(-10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Colon blink */
+    .blink { animation: blink 1s step-end infinite; }
+    @keyframes blink { 50% { opacity: 0; } }
+  </style>
+</head>
+<body>
+
+<div class="ring-overlay" id="ringOverlay"></div>
+
+<div class="container">
+  <div class="title">⏰ Web Alarm</div>
+
+  <div class="clock-panel">
+    <div id="clock">00<span class="blink">:</span>00<span class="blink">:</span>00</div>
+    <div id="date">Memuat tanggal...</div>
+  </div>
+
+  <div class="alarm-panel">
+    <div class="alarm-label">🔔 Atur Waktu Alarm</div>
+    <div class="time-input-wrapper">
+      <span>⏱</span>
+      <input type="time" id="alarmTime" />
+    </div>
+    <div class="btn-group">
+      <button class="btn btn-set" onclick="setAlarm()">Aktifkan</button>
+      <button class="btn btn-stop" onclick="stopAlarm()">Stop</button>
+    </div>
+  </div>
+
+  <div class="status-panel">
+    <div id="status">Belum ada alarm yang diset</div>
+  </div>
+
+  <div class="footer">Muhammad Dihar &nbsp;·&nbsp; 125300004 &nbsp;·&nbsp; Bahasa Indonesia</div>
+</div>
+
+<script>
+  let alarmTime = null;
+  let audioCtx = null;
+  let alarmInterval = null;
+  let oscillators = [];
+  let isRinging = false;
+
+  const days = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+  const months = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+
+  function updateClock() {
+    const now = new Date();
+    const h = String(now.getHours()).padStart(2,'0');
+    const m = String(now.getMinutes()).padStart(2,'0');
+    const s = String(now.getSeconds()).padStart(2,'0');
+    document.getElementById('clock').innerHTML =
+      `${h}<span class="blink">:</span>${m}<span class="blink">:</span>${s}`;
+
+    document.getElementById('date').textContent =
+      `${days[now.getDay()]}, ${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}`;
+
+    // Check alarm
+    if (alarmTime && !isRinging) {
+      const current = `${h}:${m}`;
+      if (current === alarmTime && s === '00') {
+        triggerAlarm();
+      }
+    }
+  }
+
+  function setAlarm() {
+    const input = document.getElementById('alarmTime').value;
+    if (!input) {
+      setStatus('⚠️ Pilih waktu alarm terlebih dahulu!', '');
+      return;
+    }
+    stopAlarm();
+    alarmTime = input;
+    setStatus(`✅ Alarm aktif pukul ${input}`, 'active');
+  }
+
+  function triggerAlarm() {
+    isRinging = true;
+    document.getElementById('ringOverlay').classList.add('active');
+    setStatus('🚨 ALARM BERBUNYI! Klik STOP untuk mematikan', 'ringing');
+    playAlarmSound();
+  }
+
+  function playAlarmSound() {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+    function beep() {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(880, audioCtx.currentTime);
+      osc.frequency.setValueAtTime(660, audioCtx.currentTime + 0.15);
+      gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.4);
+      osc.start(audioCtx.currentTime);
+      osc.stop(audioCtx.currentTime + 0.4);
+      oscillators.push(osc);
+    }
+
+    beep();
+    alarmInterval = setInterval(beep, 600);
+  }
+
+  function stopAlarm() {
+    isRinging = false;
+    alarmTime = null;
+    if (alarmInterval) clearInterval(alarmInterval);
+    if (audioCtx) { audioCtx.close(); audioCtx = null; }
+    oscillators = [];
+    document.getElementById('ringOverlay').classList.remove('active');
+    setStatus('Alarm dihentikan', '');
+  }
+
+  function setStatus(msg, cls) {
+    const el = document.getElementById('status');
+    el.textContent = msg;
+    el.className = cls;
+  }
+
+  setInterval(updateClock, 1000);
+  updateClock();
+</script>
+</body>
+</html>
